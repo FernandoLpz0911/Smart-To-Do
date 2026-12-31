@@ -258,6 +258,53 @@ func TestRepeatingAddAndJobRunsTwice(t *testing.T) {
 	}
 }
 
+func TestBoardSplitsByState(t *testing.T) {
+	ctx := context.Background()
+	u := freshUser(t)
+
+	a, _ := testDB.AddTask(ctx, u, "b1", "first")
+	b, _ := testDB.AddTask(ctx, u, "b2", "second")
+	testDB.AddTask(ctx, u, "b3", "third")
+
+	today := "today"
+	later := "later"
+	if _, err := testDB.Patch(ctx, u, a.ID, nil, &today); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := testDB.Patch(ctx, u, b.ID, nil, &later); err != nil {
+		t.Fatal(err)
+	}
+
+	board, err := testDB.Board(ctx, u)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(board.Today) != 1 || len(board.Later) != 1 || len(board.Inbox) != 1 {
+		t.Fatalf("board split wrong: today=%d later=%d inbox=%d",
+			len(board.Today), len(board.Later), len(board.Inbox))
+	}
+	if board.Today[0].Title != "first" || board.Inbox[0].Title != "third" {
+		t.Fatalf("board content wrong: %+v", board)
+	}
+}
+
+func TestBoardHidesDone(t *testing.T) {
+	ctx := context.Background()
+	u := freshUser(t)
+	done, _ := testDB.AddTask(ctx, u, "d1", "finish me")
+	state := "done"
+	if _, err := testDB.Patch(ctx, u, done.ID, nil, &state); err != nil {
+		t.Fatal(err)
+	}
+	board, err := testDB.Board(ctx, u)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(board.Today)+len(board.Inbox)+len(board.Later) != 0 {
+		t.Fatalf("a done task should not be on the board: %+v", board)
+	}
+}
+
 func countTasks(t *testing.T, u User) int {
 	t.Helper()
 	var n int

@@ -6,6 +6,7 @@ package api
 import (
 	"encoding/json"
 	"errors"
+	"io/fs"
 	"net/http"
 	"strconv"
 	"strings"
@@ -19,15 +20,21 @@ type Server struct {
 	mux *http.ServeMux
 }
 
-func New(db *store.Store) *Server {
+// New builds the server. web is the page's files (index.html and its assets);
+// pass nil to run the API with no page, which the tests do.
+func New(db *store.Store, web fs.FS) *Server {
 	s := &Server{db: db, mux: http.NewServeMux()}
 	s.mux.HandleFunc("POST /signup", s.signup)
 	s.mux.HandleFunc("POST /login", s.login)
 	s.mux.HandleFunc("POST /tasks", s.auth(s.addTask))
+	s.mux.HandleFunc("GET /tasks", s.auth(s.board))
 	s.mux.HandleFunc("GET /today", s.auth(s.today))
 	s.mux.HandleFunc("PATCH /tasks/{id}", s.auth(s.patch))
 	s.mux.HandleFunc("POST /undo", s.auth(s.undo))
 	s.mux.HandleFunc("GET /export", s.auth(s.export))
+	if web != nil {
+		s.mux.Handle("GET /", http.FileServerFS(web))
+	}
 	return s
 }
 
@@ -143,6 +150,15 @@ func (s *Server) addTask(w http.ResponseWriter, r *http.Request, u store.User) {
 	default:
 		writeJSON(w, http.StatusCreated, t)
 	}
+}
+
+func (s *Server) board(w http.ResponseWriter, r *http.Request, u store.User) {
+	b, err := s.db.Board(r.Context(), u)
+	if err != nil {
+		fail(w, http.StatusInternalServerError, "server", "something went wrong", "")
+		return
+	}
+	writeJSON(w, http.StatusOK, b)
 }
 
 func (s *Server) today(w http.ResponseWriter, r *http.Request, u store.User) {

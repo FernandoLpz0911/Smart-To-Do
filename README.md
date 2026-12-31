@@ -9,6 +9,8 @@ The app is meant to keep the day short. A task is typed in plain words, the
 today list never holds more than three, and anything unfinished drops back to
 the inbox the next morning with no red mark.
 
+![The board, with a today list, an add box and the inbox](docs/screenshot.png)
+
 ## Running it
 
 You need Docker.
@@ -18,7 +20,12 @@ docker compose up --build
 ```
 
 That starts PostgreSQL and the server on port 8080, and runs the schema on the
-way up. Then:
+way up. Open http://localhost:8080 for the page: sign up, then type tasks in
+plain words. The card shows how each line was read, so a wrong date is easy to
+spot. The keyboard works on its own: n to add, enter to finish the top task, z
+to undo.
+
+The same endpoints are there to use directly:
 
 ```
 # sign up and sign in
@@ -101,6 +108,6 @@ CI runs all of this against a PostgreSQL service on every push.
 
 ## Still to come
 
-The web page (Today, Inbox, one task at a time), the morning job that rolls
-unfinished tasks back to the inbox and creates the next copy of a repeating
-task, and a hosted demo account that resets each night.
+The morning job that rolls unfinished tasks back to the inbox and creates the
+next copy of a repeating task (the rules and the database are ready for it; it
+needs a scheduler), and a hosted demo account that resets each night.
