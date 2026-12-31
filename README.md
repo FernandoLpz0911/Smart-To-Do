@@ -106,8 +106,30 @@ TEST_DATABASE_URL='postgres://postgres:pass@localhost:5432/smarttodo?sslmode=dis
 
 CI runs all of this against a PostgreSQL service on every push.
 
+## The morning job
+
+Once a day the app does two things in the background: it drops whatever is left
+in the today list back to the inbox, with no red mark, and it creates the copies
+of repeating tasks that have come due. Both are done by `cmd/morning`, a small
+command separate from the server:
+
+```
+DATABASE_URL='postgres://...' go run ./cmd/morning
+```
+
+Run it from a scheduler once an hour. It handles each user only in the first
+hour of their own day, using their time zone, so an hourly schedule touches
+everyone once. Set `FORCE=1` to run every user now, for a manual run. Running it
+again the same day is safe: it moves nothing new and makes no duplicate copy,
+because a repeat copy is unique on its rule and its day in the database.
+
+## Deploying
+
+The Dockerfile builds a single static binary, and `docker compose up` runs it
+with PostgreSQL, so any host that runs a container and a scheduled command can
+run this. The pieces that need an account I do not have are left to set up: a
+host and a domain, and a nightly reset for a public demo account.
+
 ## Still to come
 
-The morning job that rolls unfinished tasks back to the inbox and creates the
-next copy of a repeating task (the rules and the database are ready for it; it
-needs a scheduler), and a hosted demo account that resets each night.
+A hosted demo account that resets each night, on the host above.
