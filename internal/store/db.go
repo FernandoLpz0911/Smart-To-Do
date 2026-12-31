@@ -53,15 +53,34 @@ func Open(ctx context.Context, url string) (*Store, error) {
 // Close releases the pool.
 func (s *Store) Close() { s.pool.Close() }
 
-// Migrate runs every .sql file in the given filesystem in name order. Each file
-// is split into statements on the semicolon, which is safe here because the
-// schema uses no stored functions or dollar quoting.
+// migrateLockKey is an arbitrary fixed key for the advisory lock that lets only
+// one connection run the migrations at a time. Two processes pointed at the
+// same database (the test binaries, for instance) would otherwise race on
+// create table and collide in the catalog.
+const migrateLockKey = 0x5343_4444 // "SCDD"
+
+// Migrate runs every .sql file in the given filesystem in name order, on one
+// held connection under an advisory lock so concurrent callers run one after
+// the other. Each file is split into statements on the semicolon, which is safe
+// here because the schema uses no stored functions or dollar quoting.
 func (s *Store) Migrate(ctx context.Context, files fs.FS) error {
 	names, err := fs.Glob(files, "*.sql")
 	if err != nil {
 		return err
 	}
 	sort.Strings(names)
+
+	conn, err := s.pool.Acquire(ctx)
+	if err != nil {
+		return err
+	}
+	defer conn.Release()
+
+	if _, err := conn.Exec(ctx, `select pg_advisory_lock($1)`, migrateLockKey); err != nil {
+		return err
+	}
+	defer conn.Exec(ctx, `select pg_advisory_unlock($1)`, migrateLockKey)
+
 	for _, name := range names {
 		body, err := fs.ReadFile(files, name)
 		if err != nil {
@@ -71,7 +90,7 @@ func (s *Store) Migrate(ctx context.Context, files fs.FS) error {
 			if strings.TrimSpace(stmt) == "" {
 				continue
 			}
-			if _, err := s.pool.Exec(ctx, stmt); err != nil {
+			if _, err := conn.Exec(ctx, stmt); err != nil {
 				return fmt.Errorf("%s: %w", name, err)
 			}
 		}
