@@ -1,14 +1,15 @@
-# Render Blueprint. Connect this repo on render.com and it creates a free
-# Postgres database and a web service from the Dockerfile, wired together, with
-# nothing to fill in.
+# Render Blueprint. Connect this repo on render.com and it builds the web
+# service from the Dockerfile.
+#
+# The database is NOT a Render free Postgres: Render deletes those about 44 days
+# after they are created, so a demo link would go dead in a month or two. Use a
+# free Neon database instead (neon.com), which stays put. It sleeps after a few
+# minutes idle and wakes on the next request, like the free web service does.
+# Create a free Neon project, copy its connection string (it ends in
+# ?sslmode=require), and paste it as DATABASE_URL when Render asks during setup.
 #
 # DEMO=1 seeds a shared demo account and resets it every night, so a day of
-# visitor signups never piles up. The free database is wiped after 30 days on
-# Render's free plan; the nightly reset keeps it small until then.
-databases:
-  - name: smart-to-do-db
-    plan: free
-
+# visitor signups never piles up.
 services:
   - type: web
     name: smart-to-do-demo
@@ -18,9 +19,7 @@ services:
     autoDeploy: true
     envVars:
       - key: DATABASE_URL
-        fromDatabase:
-          name: smart-to-do-db
-          property: connectionString
+        sync: false
       - key: DEMO
         value: "1"
       - key: DEMO_TZ
