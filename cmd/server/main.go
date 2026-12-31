@@ -10,6 +10,7 @@ import (
 	"github.com/FernandoLpz0911/smart-to-do/internal/api"
 	"github.com/FernandoLpz0911/smart-to-do/internal/store"
 	"github.com/FernandoLpz0911/smart-to-do/migrations"
+	"github.com/FernandoLpz0911/smart-to-do/web"
 )
 
 func main() {
@@ -35,7 +36,7 @@ func main() {
 
 	srv := &http.Server{
 		Addr:              addr,
-		Handler:           api.New(db),
+		Handler:           api.New(db, web.FS),
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 	log.Printf("listening on %s", addr)

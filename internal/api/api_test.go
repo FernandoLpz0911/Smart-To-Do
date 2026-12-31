@@ -28,7 +28,7 @@ func newTestServer(t *testing.T) *httptest.Server {
 	if err := db.Migrate(ctx, migrations.FS); err != nil {
 		t.Fatal(err)
 	}
-	ts := httptest.NewServer(New(db))
+	ts := httptest.NewServer(New(db, nil))
 	t.Cleanup(func() { ts.Close(); db.Close() })
 	return ts
 }

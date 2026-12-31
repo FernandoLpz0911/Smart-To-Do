@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Smart-To-Do</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="app">
+    <section id="auth" hidden>
+      <h1>Smart-To-Do</h1>
+      <form id="auth-form">
+        <input id="email" type="email" placeholder="email" autocomplete="username" required>
+        <input id="password" type="password" placeholder="password (8 or more)" autocomplete="current-password" required>
+        <div class="row">
+          <button type="submit" id="login-btn">Sign in</button>
+          <button type="button" id="signup-btn">Sign up</button>
+        </div>
+        <p id="auth-msg" class="msg"></p>
+      </form>
+    </section>
+
+    <section id="board" hidden>
+      <header>
+        <h1>Today</h1>
+        <button id="sign-out" class="link">sign out</button>
+      </header>
+
+      <div id="focus" hidden>
+        <p class="focus-title" id="focus-title"></p>
+        <div class="row">
+          <button id="focus-done">done</button>
+          <button id="focus-later">not now</button>
+          <button id="focus-close" class="link">back</button>
+        </div>
+      </div>
+
+      <ul id="today-list" class="tasks"></ul>
+
+      <form id="add-form">
+        <input id="add-text" placeholder="add a task in plain words, e.g. pay rent every 1st" autocomplete="off">
+        <button type="submit">add</button>
+      </form>
+      <p id="add-note" class="msg"></p>
+
+      <div class="later-line">
+        <button id="toggle-later" class="link"></button>
+        <button id="undo" class="link">undo (z)</button>
+      </div>
+
+      <section id="inbox-wrap" hidden>
+        <h2>Inbox</h2>
+        <ul id="inbox-list" class="tasks"></ul>
+        <h2 id="later-head" hidden>Later</h2>
+        <ul id="later-list" class="tasks"></ul>
+      </section>
+
+      <p class="hint">keys: n add, enter finish the top task, z undo</p>
+    </section>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
