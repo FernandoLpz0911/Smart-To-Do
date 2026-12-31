@@ -170,6 +170,26 @@ function showBoard() {
 function showAuth() {
   el("board").hidden = true;
   el("auth").hidden = false;
+  offerDemo();
+}
+
+// On the public demo, show a one-tap login with the shared account. The server
+// resets it every night, so anything typed here is temporary.
+async function offerDemo() {
+  try {
+    const res = await fetch("/demo");
+    const info = await res.json();
+    if (!info.enabled) return;
+    el("demo-hint").hidden = false;
+    el("demo-note").textContent = " \u2014 a shared account that resets nightly";
+    el("demo-btn").onclick = async () => {
+      const l = await api.login(info.email, info.password);
+      if (!l.ok) { el("auth-msg").textContent = "The demo is resetting, try again in a moment."; return; }
+      api.token = l.data.token;
+      localStorage.setItem("token", api.token);
+      showBoard();
+    };
+  } catch (_e) { /* no demo endpoint: leave the hint hidden */ }
 }
 function signOut() {
   api.token = "";

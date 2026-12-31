@@ -8,6 +8,7 @@ import (
 	"errors"
 	"io/fs"
 	"net/http"
+	"os"
 	"strconv"
 	"strings"
 
@@ -32,6 +33,7 @@ func New(db *store.Store, web fs.FS) *Server {
 	s.mux.HandleFunc("PATCH /tasks/{id}", s.auth(s.patch))
 	s.mux.HandleFunc("POST /undo", s.auth(s.undo))
 	s.mux.HandleFunc("GET /export", s.auth(s.export))
+	s.mux.HandleFunc("GET /demo", s.demo)
 	if web != nil {
 		s.mux.Handle("GET /", http.FileServerFS(web))
 	}
@@ -39,6 +41,35 @@ func New(db *store.Store, web fs.FS) *Server {
 }
 
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) { s.mux.ServeHTTP(w, r) }
+
+// demo tells the page whether this is the public demo, and if so the shared
+// account to log in with, so a visitor can try it in one tap. It reveals nothing
+// a real deployment (DEMO unset) would want kept quiet.
+func (s *Server) demo(w http.ResponseWriter, r *http.Request) {
+	if os.Getenv("DEMO") != "1" {
+		writeJSON(w, http.StatusOK, map[string]any{"enabled": false})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"enabled":  true,
+		"email":    demoEmail(),
+		"password": demoPassword(),
+	})
+}
+
+func demoEmail() string {
+	if v := os.Getenv("DEMO_EMAIL"); v != "" {
+		return v
+	}
+	return "demo@smart-to-do.app"
+}
+
+func demoPassword() string {
+	if v := os.Getenv("DEMO_PASSWORD"); v != "" {
+		return v
+	}
+	return "demopass123"
+}
 
 type apiError struct {
 	Code    string `json:"code"`

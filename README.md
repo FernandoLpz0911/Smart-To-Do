@@ -126,10 +126,31 @@ because a repeat copy is unique on its rule and its day in the database.
 ## Deploying
 
 The Dockerfile builds a single static binary, and `docker compose up` runs it
-with PostgreSQL, so any host that runs a container and a scheduled command can
-run this. The pieces that need an account I do not have are left to set up: a
-host and a domain, and a nightly reset for a public demo account.
+with PostgreSQL, so any host that runs a container can run this.
+
+`render.yaml` is a Render Blueprint: connect the repo on render.com and it
+builds the web service from the Dockerfile. The server reads the port from
+`PORT` when a host sets one, and `ADDR` otherwise.
+
+For the database, use a free Neon project (neon.com) rather than a Render free
+PostgreSQL. Render deletes a free database about 44 days after it is created, so
+a demo link would go dead in a month or two; a Neon free database stays put. It
+sleeps after a few minutes idle and wakes on the next request, the same way the
+free web service does. Create the Neon project, copy its connection string (it
+ends in `?sslmode=require`), and paste it as `DATABASE_URL` when Render asks
+during Blueprint setup.
+
+### Public demo
+
+With `DEMO=1` the server seeds a shared demo account on start and resets it to
+that clean state every night at midnight (`DEMO_TZ`, default UTC). The reset is
+a goroutine inside the server, so it needs no separate scheduler. This keeps a
+day of visitor sign-ups and edits from piling up on a free database. The page
+offers a one-tap "Try the demo" sign-in, from `GET /demo`, which returns the
+shared account only when `DEMO=1` (set `DEMO_EMAIL` and `DEMO_PASSWORD` to
+change it). Treat it as a shared scratch space, not private storage.
 
 ## Still to come
 
-A hosted demo account that resets each night, on the host above.
+A public host and a domain (the Render and Neon accounts are mine to create),
+and a p95 latency figure measured against the running demo.
