@@ -11,6 +11,8 @@ the inbox the next morning with no red mark.
 
 ![The board, with a today list, an add box and the inbox](docs/screenshot.png)
 
+**Live demo:** https://smart-to-do-demo.onrender.com — a shared demo account, one tap to sign in. On the free plan the first load can take a moment while the service wakes up.
+
 ## Running it
 
 You need Docker.
